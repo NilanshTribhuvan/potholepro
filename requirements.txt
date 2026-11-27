@@ -1,0 +1,9 @@
+ultralytics==8.4.27
+opencv-python-headless
+flask
+flask-cors
+numpy
+gradio
+Pillow
+torch
+torchvision

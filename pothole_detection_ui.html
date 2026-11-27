@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PotholeAI — Road Intelligence System</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0a;
+    --bg2: #111111;
+    --bg3: #181818;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #f0ede8;
+    --text2: #888880;
+    --text3: #555550;
+    --accent: #e8ff47;
+    --accent2: #b8cc2a;
+    --danger: #ff4f4f;
+    --warning: #ffab2e;
+    --success: #4fdf8a;
+    --font: 'Syne', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* GRID NOISE TEXTURE */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.2rem 2.5rem;
+    background: rgba(10,10,10,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .logo-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 12px var(--accent);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(0.85); }
+  }
+
+  .nav-links {
+    display: flex;
+    gap: 2rem;
+    list-style: none;
+    font-size: 0.85rem;
+    color: var(--text2);
+    font-weight: 500;
+  }
+
+  .nav-links a {
+    color: inherit;
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+
+  .nav-links a:hover { color: var(--text); }
+
+  .nav-badge {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    padding: 4px 12px;
+    border: 1px solid var(--accent);
+    border-radius: 20px;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+  }
+
+  /* HERO */
+  .hero {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 8rem 2.5rem 4rem;
+    overflow: hidden;
+    z-index: 1;
+  }
+
+  .hero-eyebrow {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .hero-eyebrow::before {
+    content: '';
+    display: block;
+    width: 32px;
+    height: 1px;
+    background: var(--accent);
+  }
+
+  h1 {
+    font-size: clamp(3.5rem, 8vw, 7rem);
+    font-weight: 800;
+    line-height: 0.95;
+    letter-spacing: -0.04em;
+    max-width: 900px;
+    margin-bottom: 2rem;
+  }
+
+  h1 span {
+    color: var(--accent);
+    display: block;
+  }
+
+  .hero-desc {
+    font-size: 1.05rem;
+    color: var(--text2);
+    max-width: 520px;
+    line-height: 1.7;
+    margin-bottom: 3rem;
+    font-weight: 400;
+  }
+
+  .hero-actions {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .btn-primary {
+    font-family: var(--font);
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 0.85rem 2rem;
+    background: var(--accent);
+    color: #0a0a0a;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+    display: inline-block;
+  }
+
+  .btn-primary:hover {
+    background: #f5ff70;
+    transform: translateY(-1px);
+  }
+
+  .btn-outline {
+    font-family: var(--font);
+    font-size: 0.9rem;
+    font-weight: 500;
+    padding: 0.85rem 2rem;
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-decoration: none;
+    display: inline-block;
+  }
+
+  .btn-outline:hover {
+    border-color: rgba(255,255,255,0.3);
+    background: rgba(255,255,255,0.04);
+  }
+
+  /* STATS STRIP */
+  .stats-strip {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    margin: 0;
+  }
+
+  .stat-cell {
+    padding: 2rem 2.5rem;
+    border-right: 1px solid var(--border);
+  }
+
+  .stat-cell:last-child { border-right: none; }
+
+  .stat-num {
+    font-size: 2.5rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 0.4rem;
+  }
+
+  .stat-label {
+    font-size: 0.78rem;
+    color: var(--text3);
+    font-family: var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* UPLOAD SECTION */
+  .section {
+    position: relative;
+    z-index: 1;
+    padding: 6rem 2.5rem;
+  }
+
+  .section-header {
+    margin-bottom: 3rem;
+  }
+
+  .section-tag {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    color: var(--text3);
+    text-transform: uppercase;
+    margin-bottom: 0.8rem;
+  }
+
+  .section-title {
+    font-size: clamp(1.8rem, 3vw, 2.6rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+
+  /* DROP ZONE */
+  .drop-zone {
+    border: 1px dashed var(--border2);
+    border-radius: 8px;
+    padding: 4rem 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.25s;
+    background: var(--bg2);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(232,255,71,0.03);
+  }
+
+  .drop-zone.drag-over::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(232,255,71,0.04);
+    pointer-events: none;
+  }
+
+  .drop-icon {
+    width: 56px; height: 56px;
+    margin: 0 auto 1.2rem;
+    border: 1.5px solid var(--border2);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+  }
+
+  .drop-title {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+  }
+
+  .drop-sub {
+    font-size: 0.82rem;
+    color: var(--text2);
+    margin-bottom: 1.5rem;
+  }
+
+  .file-types {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .file-tag {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.08em;
+    padding: 3px 8px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--text3);
+  }
+
+  #file-input { display: none; }
+
+  /* PREVIEW AREA */
+  .preview-area {
+    display: none;
+    margin-top: 1.5rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--bg2);
+  }
+
+  .preview-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.8rem 1.2rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .preview-filename {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--text2);
+  }
+
+  .preview-remove {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--danger);
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 0;
+  }
+
+  .preview-canvas-wrap {
+    position: relative;
+    max-height: 400px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #000;
+  }
+
+  .preview-canvas-wrap img {
+    max-width: 100%;
+    max-height: 400px;
+    object-fit: contain;
+    display: block;
+  }
+
+  /* DETECTION CONFIG */
+  .config-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-top: 1.5rem;
+  }
+
+  .config-cell {
+    background: var(--bg2);
+    padding: 1.2rem 1.5rem;
+  }
+
+  .config-label {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    color: var(--text3);
+    text-transform: uppercase;
+    margin-bottom: 0.6rem;
+  }
+
+  .config-value {
+    font-size: 1.4rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    margin-bottom: 0.5rem;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  select {
+    font-family: var(--font);
+    font-size: 0.9rem;
+    background: var(--bg3);
+    color: var(--text);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    padding: 0.4rem 0.8rem;
+    cursor: pointer;
+    width: 100%;
+  }
+
+  /* DETECT BUTTON */
+  .detect-btn {
+    font-family: var(--font);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    padding: 1rem 3rem;
+    background: var(--accent);
+    color: #0a0a0a;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+    width: 100%;
+    margin-top: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .detect-btn:hover {
+    background: #f5ff70;
+    transform: translateY(-1px);
+  }
+
+  .detect-btn:disabled {
+    background: var(--bg3);
+    color: var(--text3);
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* PROGRESS */
+  .progress-bar-wrap {
+    display: none;
+    margin-top: 1.5rem;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.5rem;
+  }
+
+  .progress-label {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--text2);
+    margin-bottom: 0.8rem;
+    letter-spacing: 0.05em;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .progress-track {
+    height: 3px;
+    background: var(--border2);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width 0.3s ease;
+    width: 0%;
+  }
+
+  /* RESULTS */
+  .results-area {
+    display: none;
+    margin-top: 2rem;
+  }
+
+  .results-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.2rem;
+  }
+
+  .results-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .results-count {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-weight: 500;
+  }
+
+  .results-count.danger { background: rgba(255,79,79,0.12); color: var(--danger); }
+  .results-count.warning { background: rgba(255,171,46,0.12); color: var(--warning); }
+  .results-count.success { background: rgba(79,223,138,0.12); color: var(--success); }
+
+  .detection-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .detection-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.9rem 1.2rem;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    transition: border-color 0.2s;
+  }
+
+  .detection-item:hover { border-color: var(--border2); }
+
+  .det-index {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    color: var(--text3);
+    min-width: 24px;
+  }
+
+  .det-label {
+    font-weight: 600;
+    font-size: 0.88rem;
+    flex: 1;
+  }
+
+  .det-conf {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    font-weight: 500;
+  }
+
+  .conf-high { color: var(--danger); }
+  .conf-mid { color: var(--warning); }
+  .conf-low { color: var(--success); }
+
+  .det-bar {
+    width: 80px;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .det-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    background: var(--danger);
+  }
+
+  /* RESULT IMAGE */
+  .result-image-wrap {
+    margin-top: 1.5rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    background: #000;
+    position: relative;
+  }
+
+  .result-image-wrap canvas {
+    display: block;
+    max-width: 100%;
+  }
+
+  .result-overlay-label {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    background: rgba(0,0,0,0.7);
+    padding: 4px 10px;
+    border-radius: 3px;
+    border: 1px solid rgba(232,255,71,0.3);
+  }
+
+  /* TERMINAL LOG */
+  .terminal {
+    margin-top: 1.5rem;
+    background: #050505;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .terminal-header {
+    padding: 0.6rem 1rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .term-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+  }
+
+  .term-dot.red { background: #ff5f57; }
+  .term-dot.yellow { background: #febc2e; }
+  .term-dot.green { background: #28c840; }
+
+  .terminal-body {
+    padding: 1rem;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    line-height: 1.8;
+    color: var(--text2);
+    max-height: 200px;
+    overflow-y: auto;
+  }
+
+  .log-line { display: block; }
+  .log-line.accent { color: var(--accent); }
+  .log-line.success { color: var(--success); }
+  .log-line.danger { color: var(--danger); }
+  .log-line.warning { color: var(--warning); }
+
+  /* TWO COL LAYOUT */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3rem;
+    align-items: start;
+  }
+
+  /* PIPELINE SECTION */
+  .pipeline {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0;
+    position: relative;
+    z-index: 1;
+  }
+
+  .pipeline-step {
+    padding: 2rem 1.5rem;
+    border-right: 1px solid var(--border);
+    position: relative;
+  }
+
+  .pipeline-step:last-child { border-right: none; }
+
+  .step-num {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    color: var(--text3);
+    margin-bottom: 1rem;
+    letter-spacing: 0.1em;
+  }
+
+  .step-icon {
+    font-size: 1.5rem;
+    margin-bottom: 0.8rem;
+  }
+
+  .step-name {
+    font-size: 0.9rem;
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+    letter-spacing: -0.01em;
+  }
+
+  .step-desc {
+    font-size: 0.75rem;
+    color: var(--text3);
+    line-height: 1.5;
+  }
+
+  /* FOOTER */
+  footer {
+    position: relative;
+    z-index: 1;
+    padding: 2rem 2.5rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--text3);
+    letter-spacing: 0.05em;
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .fade-up {
+    animation: fadeUp 0.6s ease forwards;
+  }
+
+  @keyframes scanline {
+    0% { transform: translateY(-100%); }
+    100% { transform: translateY(400px); }
+  }
+
+  .scanning::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    animation: scanline 1.5s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  @media (max-width: 900px) {
+    .stats-strip { grid-template-columns: repeat(2, 1fr); }
+    .config-grid { grid-template-columns: 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .pipeline { grid-template-columns: 1fr 1fr; }
+    nav { padding: 1rem 1.5rem; }
+    .nav-links { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">
+    <div class="logo-dot"></div>
+    PotholeAI
+  </div>
+  <ul class="nav-links">
+    <li><a href="#detect">Detect</a></li>
+    <li><a href="#pipeline">Pipeline</a></li>
+    <li><a href="#about">About</a></li>
+  </ul>
+  <div class="nav-badge">YOLOv8 · RTX 4070</div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-eyebrow">ROAD INTELLIGENCE SYSTEM v2.0</div>
+  <h1>
+    See every
+    <span>pothole.</span>
+  </h1>
+  <p class="hero-desc">
+    Real-time road damage detection powered by YOLOv8 and trained on 1,482 images.
+    Upload an image or video — get annotated results in seconds.
+  </p>
+  <div class="hero-actions">
+    <a href="#detect" class="btn-primary">Run Detection</a>
+    <a href="#pipeline" class="btn-outline">How It Works</a>
+  </div>
+</section>
+
+<!-- STATS -->
+<div class="stats-strip">
+  <div class="stat-cell">
+    <div class="stat-num">90.4%</div>
+    <div class="stat-label">mAP@50</div>
+  </div>
+  <div class="stat-cell">
+    <div class="stat-num">90.0%</div>
+    <div class="stat-label">Precision</div>
+  </div>
+  <div class="stat-cell">
+    <div class="stat-num">83.6%</div>
+    <div class="stat-label">Recall</div>
+  </div>
+  <div class="stat-cell">
+    <div class="stat-num">1482</div>
+    <div class="stat-label">Training Images</div>
+  </div>
+</div>
+
+<!-- DETECTION SECTION -->
+<section class="section" id="detect">
+  <div class="section-header">
+    <div class="section-tag">// core function</div>
+    <h2 class="section-title">Run Detection</h2>
+  </div>
+
+  <div class="two-col">
+    <!-- LEFT: UPLOAD + CONFIG -->
+    <div>
+      <!-- DROP ZONE -->
+      <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+        <div class="drop-icon">📁</div>
+        <div class="drop-title">Drop your file here</div>
+        <div class="drop-sub">or click to browse</div>
+        <div class="file-types">
+          <span class="file-tag">.JPG</span>
+          <span class="file-tag">.PNG</span>
+          <span class="file-tag">.MP4</span>
+          <span class="file-tag">.AVI</span>
+          <span class="file-tag">.MOV</span>
+        </div>
+      </div>
+
+      <input type="file" id="file-input" accept="image/*,video/*">
+
+      <!-- FILE PREVIEW -->
+      <div class="preview-area" id="preview-area">
+        <div class="preview-header">
+          <span class="preview-filename" id="preview-name">—</span>
+          <button class="preview-remove" id="remove-btn">✕ Remove</button>
+        </div>
+        <div class="preview-canvas-wrap" id="preview-wrap">
+          <img id="preview-img" src="" alt="preview" style="display:none;">
+          <video id="preview-video" controls style="max-width:100%;max-height:400px;display:none;"></video>
+        </div>
+      </div>
+
+      <!-- CONFIG -->
+      <div class="config-grid">
+        <div class="config-cell">
+          <div class="config-label">Confidence</div>
+          <div class="config-value" id="conf-val">40%</div>
+          <input type="range" min="10" max="90" value="40" id="conf-slider"
+            oninput="document.getElementById('conf-val').textContent=this.value+'%'">
+        </div>
+        <div class="config-cell">
+          <div class="config-label">IoU Threshold</div>
+          <div class="config-value" id="iou-val">0.45</div>
+          <input type="range" min="10" max="80" value="45" id="iou-slider"
+            oninput="document.getElementById('iou-val').textContent='0.'+this.value">
+        </div>
+        <div class="config-cell">
+          <div class="config-label">Model</div>
+          <div style="margin-top:0.3rem;">
+            <select id="model-select">
+              <option>YOLOv8n (Fast)</option>
+              <option>YOLOv8s (Balanced)</option>
+              <option>YOLOv8m (Accurate)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <button class="detect-btn" id="detect-btn" onclick="runDetection()">
+        <span>⚡</span> Run Detection
+      </button>
+
+      <!-- PROGRESS -->
+      <div class="progress-bar-wrap" id="progress-wrap">
+        <div class="progress-label">
+          <span id="progress-status">Initializing model...</span>
+          <span id="progress-pct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: RESULTS + TERMINAL -->
+    <div>
+      <!-- TERMINAL LOG -->
+      <div class="terminal">
+        <div class="terminal-header">
+          <div class="term-dot red"></div>
+          <div class="term-dot yellow"></div>
+          <div class="term-dot green"></div>
+        </div>
+        <div class="terminal-body" id="terminal-body">
+          <span class="log-line accent">$ pothole_detect --model yolov8n.pt</span>
+          <span class="log-line">Ultralytics 8.4.27 · Python-3.11.9</span>
+          <span class="log-line success">CUDA:0 (NVIDIA GeForce RTX 4070 Laptop GPU)</span>
+          <span class="log-line">Model loaded · 3.2ms</span>
+          <span class="log-line" style="color:var(--text3)">Waiting for input...</span>
+        </div>
+      </div>
+
+      <!-- RESULTS -->
+      <div class="results-area" id="results-area">
+        <div class="results-header">
+          <div class="results-title">Detections</div>
+          <div class="results-count" id="results-badge">0 found</div>
+        </div>
+
+        <!-- RESULT CANVAS -->
+        <div class="result-image-wrap" id="result-image-wrap" style="display:none;">
+          <canvas id="result-canvas"></canvas>
+          <div class="result-overlay-label">DETECTION OUTPUT</div>
+        </div>
+
+        <div class="detection-list" id="detection-list"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PIPELINE SECTION -->
+<section id="pipeline" style="position:relative;z-index:1;padding: 2rem 0 0;">
+  <div style="padding: 0 2.5rem 2rem;">
+    <div class="section-tag">// architecture</div>
+    <h2 class="section-title">Detection Pipeline</h2>
+  </div>
+
+  <div class="pipeline">
+    <div class="pipeline-step">
+      <div class="step-num">01</div>
+      <div class="step-icon">🎬</div>
+      <div class="step-name">Input</div>
+      <div class="step-desc">Image or video frame captured from road camera or dashcam</div>
+    </div>
+    <div class="pipeline-step">
+      <div class="step-num">02</div>
+      <div class="step-icon">⚙️</div>
+      <div class="step-name">Preprocess</div>
+      <div class="step-desc">Resize to 640×640, normalize pixel values, batch preparation</div>
+    </div>
+    <div class="pipeline-step">
+      <div class="step-num">03</div>
+      <div class="step-icon">🧠</div>
+      <div class="step-name">YOLOv8</div>
+      <div class="step-desc">Feature extraction via CSPDarknet backbone + PANet neck</div>
+    </div>
+    <div class="pipeline-step">
+      <div class="step-num">04</div>
+      <div class="step-icon">🎯</div>
+      <div class="step-name">NMS Filter</div>
+      <div class="step-desc">Non-max suppression removes overlapping boxes by IoU threshold</div>
+    </div>
+    <div class="pipeline-step">
+      <div class="step-num">05</div>
+      <div class="step-icon">📦</div>
+      <div class="step-name">Output</div>
+      <div class="step-desc">Bounding boxes, confidence scores, and annotated frame saved</div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <span>POTHOLE DETECTION SYSTEM · YOLOv8 · ROBOFLOW DATASET</span>
+  <span>mAP@50 90.4% · CUDA ENABLED</span>
+</footer>
+
+<script>
+  const dropZone = document.getElementById('drop-zone');
+  const fileInput = document.getElementById('file-input');
+  const previewArea = document.getElementById('preview-area');
+  const previewImg = document.getElementById('preview-img');
+  const previewVideo = document.getElementById('preview-video');
+  const previewName = document.getElementById('preview-name');
+  const detectBtn = document.getElementById('detect-btn');
+  const terminal = document.getElementById('terminal-body');
+  const resultsArea = document.getElementById('results-area');
+  const detectionList = document.getElementById('detection-list');
+  const resultsBadge = document.getElementById('results-badge');
+  const progressWrap = document.getElementById('progress-wrap');
+  const progressFill = document.getElementById('progress-fill');
+  const progressStatus = document.getElementById('progress-status');
+  const progressPct = document.getElementById('progress-pct');
+  const resultCanvas = document.getElementById('result-canvas');
+  const resultImageWrap = document.getElementById('result-image-wrap');
+
+  let currentFile = null;
+  let currentImage = null;
+
+  function log(msg, cls = '') {
+    const line = document.createElement('span');
+    line.className = 'log-line' + (cls ? ' ' + cls : '');
+    line.textContent = msg;
+    terminal.appendChild(line);
+    terminal.scrollTop = terminal.scrollHeight;
+  }
+
+  dropZone.addEventListener('dragover', e => {
+    e.preventDefault();
+    dropZone.classList.add('drag-over');
+  });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) handleFile(file);
+  });
+
+  fileInput.addEventListener('change', e => {
+    if (e.target.files[0]) handleFile(e.target.files[0]);
+  });
+
+  document.getElementById('remove-btn').addEventListener('click', e => {
+    e.stopPropagation();
+    currentFile = null;
+    currentImage = null;
+    previewArea.style.display = 'none';
+    previewImg.style.display = 'none';
+    previewVideo.style.display = 'none';
+    resultsArea.style.display = 'none';
+    progressWrap.style.display = 'none';
+    fileInput.value = '';
+    log('File removed. Waiting for input...', '');
+  });
+
+  function handleFile(file) {
+    currentFile = file;
+    previewName.textContent = file.name + '  (' + (file.size / 1024 / 1024).toFixed(2) + ' MB)';
+    previewArea.style.display = 'block';
+    resultsArea.style.display = 'none';
+
+    const url = URL.createObjectURL(file);
+
+    if (file.type.startsWith('image/')) {
+      previewImg.src = url;
+      previewImg.style.display = 'block';
+      previewVideo.style.display = 'none';
+      previewImg.onload = () => { currentImage = previewImg; };
+      log('Image loaded: ' + file.name, 'accent');
+      log('Size: ' + file.size + ' bytes · Type: ' + file.type);
+    } else if (file.type.startsWith('video/')) {
+      previewVideo.src = url;
+      previewVideo.style.display = 'block';
+      previewImg.style.display = 'none';
+      log('Video loaded: ' + file.name, 'accent');
+      log('Processing video frames at inference time...');
+    }
+  }
+
+  function setProgress(pct, status) {
+    progressFill.style.width = pct + '%';
+    progressStatus.textContent = status;
+    progressPct.textContent = pct + '%';
+  }
+
+  async function runDetection() {
+    if (!currentFile) {
+        log('No file selected.', 'danger');
+        return;
+    }
+
+    detectBtn.disabled = true;
+    progressWrap.style.display = 'block';
+    resultsArea.style.display = 'none';
+
+    const confidence = document.getElementById('conf-slider').value / 100;
+    const iou        = document.getElementById('iou-slider').value / 100;
+    const isImage    = currentFile.type.startsWith('image/');
+
+    log('--- New Inference Run ---', 'accent');
+    log('Sending to local Flask server...');
+    setProgress(20, 'Uploading file...');
+
+    const formData = new FormData();
+    formData.append('file', currentFile);
+    formData.append('confidence', confidence);
+    formData.append('iou', iou);
+
+    const endpoint = isImage ? 'http://localhost:5000/detect/image'
+                              : 'http://localhost:5000/detect/video';
+
+    try {
+        setProgress(50, 'Running YOLOv8 inference...');
+        log('Model running on CUDA:0...');
+
+        const response = await fetch(endpoint, {
+            method: 'POST',
+            body: formData
+        });
+
+        if (!response.ok) throw new Error('Server error: ' + response.status);
+
+        setProgress(90, 'Processing results...');
+
+        if (isImage) {
+            const data = await response.json();
+            setProgress(100, 'Complete!');
+            log(`Detections: ${data.count} pothole(s) found`, data.count > 0 ? 'warning' : 'success');
+            renderRealResults(data);
+        } else {
+            // Video — download the output file
+            const blob = await response.blob();
+            const url  = URL.createObjectURL(blob);
+            const a    = document.createElement('a');
+            a.href     = url;
+            a.download = 'pothole_output.mp4';
+            a.click();
+            setProgress(100, 'Complete! Video downloaded.');
+            log('Output video downloaded!', 'success');
+        }
+
+    } catch (err) {
+        log('Error: ' + err.message, 'danger');
+        log('Make sure Flask server is running at localhost:5000', 'warning');
+        setProgress(0, 'Failed.');
+    }
+
+    detectBtn.disabled = false;
+}
+
+function renderRealResults(data) {
+    resultsBadge.textContent = data.count + ' found';
+    resultsBadge.className   = 'results-count ' +
+        (data.count >= 3 ? 'danger' : data.count >= 1 ? 'warning' : 'success');
+
+    // Show annotated image from backend
+    if (data.image_b64) {
+        resultImageWrap.style.display = 'block';
+        const img  = new Image();
+        img.onload = () => {
+            resultCanvas.width  = img.width;
+            resultCanvas.height = img.height;
+            resultCanvas.getContext('2d').drawImage(img, 0, 0);
+        };
+        img.src = 'data:image/jpeg;base64,' + data.image_b64;
+    }
+
+    // Detection list
+    detectionList.innerHTML = '';
+    if (data.detections.length === 0) {
+        detectionList.innerHTML = `<div style="padding:1.5rem;text-align:center;color:var(--text3);font-family:var(--mono);font-size:0.85rem;">No detections above threshold</div>`;
+        return;
+    }
+
+    data.detections.forEach((d, i) => {
+        const pct       = Math.round(d.confidence * 100);
+        const sevColor  = d.severity === "Critical" ? "conf-high"
+                        : d.severity === "Moderate" ? "conf-mid"
+                        : "conf-low";
+
+        const item = document.createElement('div');
+        item.className = 'detection-item';
+        item.innerHTML = `
+            <span class="det-index">#${String(i+1).padStart(2,'0')}</span>
+            <span class="det-label">Pothole</span>
+            <span style="font-family:var(--mono);font-size:0.72rem;
+                        color:var(--text2);">
+                ${d.width_cm} × ${d.height_cm} cm
+            </span>
+            <span style="font-family:var(--mono);font-size:0.72rem;">
+                ${d.area_cm2} cm²
+            </span>
+            <span class="det-conf ${sevColor}">${d.severity}</span>
+            <div class="det-bar">
+                <div class="det-bar-fill" style="width:${pct}%"></div>
+            </div>
+            <span class="det-conf ${sevColor}">${pct}%</span>
+        `;
+        detectionList.appendChild(item);
+    });
+
+    resultsArea.style.display = 'block';
+}
+
+</script>
+</body>
+</html>

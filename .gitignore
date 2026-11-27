@@ -1,0 +1,46 @@
+
+# Dataset
+pothole-dataset/
+
+# YOLO training outputs
+runs/
+
+# Virtual environments
+pothole_env311/
+venv/
+.venv/
+
+# Uploaded and generated files
+uploads/*
+!uploads/.gitkeep
+
+outputs/*
+!outputs/.gitkeep
+
+# Generated videos
+output.mp4
+*.avi
+
+# Pretrained YOLO weights
+yolo26n.pt
+yolov8n.pt
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# IDE
+.vscode/
+.idea/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Old nested project folder
+/potholepro/
